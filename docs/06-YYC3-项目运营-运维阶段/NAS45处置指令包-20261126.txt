@@ -1,0 +1,16 @@
+【YYC³ NAS 45 处置指令包(2026-11-26)】NAS SSH/面板任选其一执行:
+
+① 免密授权(推荐,一行;此后 yyc3-deploy 密钥可自动化运维):
+echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDN9jDcx6Acn9M4DIobaqJMXlTzyui97+SFvs2oZwNHo yyc3-deploy' >> /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys
+
+② 连接槽满清理(二选一):
+   A: docker exec <PG容器名> psql -U postgres -d leisure -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name LIKE 'prisma%' OR (state='idle' AND usename<>'postgres');"
+   B: docker restart <PG容器名>
+   查看占用: docker exec <PG容器名> psql -U postgres -d leisure -c "SELECT count(*),usename,application_name,state FROM pg_stat_activity GROUP BY 1,2,4 ORDER BY 1 DESC;"
+
+③ reseed 告警规则(文件已推 0379-World 仓 deploy/nas/leisure-db.rules.yml;NAS 上执行):
+   拷贝 deploy/nas/leisure-db.rules.yml 入 prometheus 规则目录 + prometheus.yml rule_files 追加一行 + 容器 restart(或 kill -HUP)
+
+④ 实时状态: curl -s http://<Mac IP>:3002/api/v1/metrics | grep lm_db_up  (或 NAS 面板容器日志)
+
+—— 执行①后回复「已加公钥」,我方即免密接管完成 ②③ 全部 NAS 项并补发挂起批。
